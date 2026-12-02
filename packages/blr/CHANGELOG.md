@@ -1,5 +1,11 @@
 # @blurengine/cli
 
+## 0.16.0
+
+### Minor Changes
+
+- [`ec373da`](https://github.com/BlurEngine/cli/commit/ec373dabec36bb58b225a3ba4c844826f7f1a6d5) Thanks [@SupaHam](https://github.com/SupaHam)! - Expire unused project cache entries after 30 days by default. Configure the retention period with `cache.retentionDays` in `blr.config.json`. Project commands preserve active sessions and referenced world snapshots.
+
 ## 0.15.1
 
 ### Patch Changes
