@@ -5,6 +5,20 @@
     "BlurConfigFile": {
       "type": "object",
       "properties": {
+        "cache": {
+          "type": "object",
+          "properties": {
+            "retentionDays": {
+              "type": "number",
+              "description": "Expire unused CLI cache entries after this many days. Zero disables expiry.",
+              "multipleOf": 1,
+              "minimum": 0,
+              "default": 30
+            }
+          },
+          "additionalProperties": false,
+          "description": "Project-local cache cleanup settings."
+        },
         "$schema": {
           "type": "string",
           "description": "JSON Schema reference used by editors such as VS Code and Cursor for completion, hover text, and validation."

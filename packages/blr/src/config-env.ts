@@ -7,6 +7,7 @@ type ConfigEnvSpec = {
 
 const CONFIG_ENV_SPECS: ConfigEnvSpec[] = [
     { path: ["namespace"], kind: "string" },
+    { path: ["cache", "retentionDays"], kind: "number" },
     { path: ["minecraft", "channel"], kind: "string" },
     { path: ["minecraft", "targetVersion"], kind: "string" },
     { path: ["upgrade", "refreshAgents"], kind: "boolean" },

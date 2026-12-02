@@ -1,7 +1,9 @@
 import {
     access,
     copyFile,
+    lutimes,
     mkdir,
+    realpath,
     readFile,
     readdir,
     rm,
@@ -9,6 +11,28 @@ import {
     writeFile,
 } from "node:fs/promises";
 import path from "node:path";
+
+/** Retention uses mtime so cache hits count on filesystems with disabled atime. */
+export async function markCacheEntryUsed(
+    projectRoot: string,
+    target: string,
+): Promise<void> {
+    try {
+        const relative = path.relative(projectRoot, target);
+        if (
+            relative === ".." ||
+            relative.startsWith(".." + path.sep) ||
+            path.isAbsolute(relative)
+        )
+            return;
+        const expected = path.join(await realpath(projectRoot), relative);
+        if (path.relative(expected, await realpath(target)) !== "") return;
+        const now = new Date();
+        await lutimes(target, now, now);
+    } catch {
+        // A read-only cache can still serve a valid hit.
+    }
+}
 
 export async function exists(targetPath: string): Promise<boolean> {
     try {

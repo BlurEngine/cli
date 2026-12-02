@@ -11,6 +11,7 @@ import {
     writeFile,
 } from "node:fs/promises";
 import path from "node:path";
+import { markCacheEntryUsed } from "../fs.js";
 import { LevelDB } from "@8crafter/leveldb-zlib";
 import type {
     ResolvedWorldProcessorConfig,
@@ -216,6 +217,8 @@ export async function buildProcessedWorld(
                 );
             }
             throwIfAborted(options.signal);
+            if (setCurrent)
+                await markCacheEntryUsed(options.projectRoot, setDirectory);
             let changed = false;
             if (!setCurrent) {
                 if (await exists(setDirectory)) {
@@ -609,6 +612,42 @@ async function publishProcessedSet(
     }
 }
 
+/** Only complete, unmodified sets produced by this publisher can expire. */
+export async function isIntactRetiredWorldSet(
+    directory: string,
+    world: string,
+    pipeline: string,
+    cutoff: number,
+): Promise<boolean> {
+    const children = await readdir(directory, { withFileTypes: true });
+    if (
+        children.length !== 2 ||
+        !children.some(
+            (entry) => entry.name === "manifest.json" && entry.isFile(),
+        ) ||
+        !children.some((entry) => entry.name === "world" && entry.isDirectory())
+    )
+        return false;
+    try {
+        const manifest = path.join(directory, "manifest.json");
+        if ((await stat(manifest)).mtimeMs >= cutoff) return false;
+        const { worldBuildId, worldFiles, ...logical } = JSON.parse(
+            await readFile(manifest, "utf8"),
+        ) as ProcessedWorldManifestV1;
+        if (
+            logical.schemaVersion !== 1 ||
+            logical.worldName !== world ||
+            logical.pipeline !== pipeline ||
+            worldBuildId !== path.basename(directory) ||
+            hashCanonicalJson(logical) !== worldBuildId
+        )
+            return false;
+        return await worldFilesMatch(directory, worldFiles, cutoff);
+    } catch {
+        return false;
+    }
+}
+
 async function processedSetIsCurrent(
     setDirectory: string,
     logicalManifest: ProcessedWorldLogicalManifest,
@@ -629,14 +668,24 @@ async function processedSetIsCurrent(
     } = parsed;
     if (
         parsedBuildId !== worldBuildId ||
-        canonicalJson(parsedLogical) !== canonicalJson(logicalManifest) ||
-        !Array.isArray(worldFiles)
+        canonicalJson(parsedLogical) !== canonicalJson(logicalManifest)
     ) {
         return false;
     }
-    const actual = await inventoryFiles(path.join(setDirectory, "world")).catch(
-        () => undefined,
-    );
+    return worldFilesMatch(setDirectory, worldFiles);
+}
+
+async function worldFilesMatch(
+    setDirectory: string,
+    worldFiles: readonly WorldFileInventoryEntry[],
+    cutoff?: number,
+): Promise<boolean> {
+    if (!Array.isArray(worldFiles)) return false;
+    const actual = await inventoryFiles(
+        path.join(setDirectory, "world"),
+        undefined,
+        cutoff,
+    ).catch(() => undefined);
     return !!actual && canonicalJson(actual) === canonicalJson(worldFiles);
 }
 
@@ -675,6 +724,7 @@ async function hashLogicalWorld(worldDirectory: string): Promise<string> {
 async function inventoryFiles(
     root: string,
     excludedTopLevel?: string,
+    modifiedBefore?: number,
 ): Promise<readonly WorldFileInventoryEntry[]> {
     const result: WorldFileInventoryEntry[] = [];
     await visit("");
@@ -683,6 +733,13 @@ async function inventoryFiles(
     );
 
     async function visit(relativeDirectory: string): Promise<void> {
+        if (
+            modifiedBefore !== undefined &&
+            (await stat(path.join(root, relativeDirectory))).mtimeMs >=
+                modifiedBefore
+        ) {
+            throw new Error("Recently modified world directory");
+        }
         const entries = await readdir(path.join(root, relativeDirectory), {
             withFileTypes: true,
         });
@@ -697,6 +754,11 @@ async function inventoryFiles(
             } else if (entry.isFile()) {
                 const absolutePath = path.join(root, relativePath);
                 const details = await stat(absolutePath);
+                if (
+                    modifiedBefore !== undefined &&
+                    details.mtimeMs >= modifiedBefore
+                )
+                    throw new Error("Recently modified world file");
                 result.push(
                     Object.freeze({
                         path: relativePath,

@@ -61,6 +61,7 @@ export const PACKAGE_MANAGER_VERSION_HINTS: Record<string, string> = {
 export const DEFAULT_MINECRAFT_PRODUCT = "auto" as const;
 export const DEFAULT_BDS_VERSION = DEFAULT_MINECRAFT_TARGET_VERSION;
 export const DEFAULT_BDS_CACHE_DIRECTORY = ".blr/cache/bds";
+export const DEFAULT_CACHE_RETENTION_DAYS = 30;
 export const DEFAULT_BDS_SERVER_ROOT = ".blr/bds";
 export const DEFAULT_BDS_WORLD_NAME = "Bedrock level";
 export const DEFAULT_WORLD_BACKEND = "local" as const;

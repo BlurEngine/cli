@@ -514,6 +514,16 @@ export interface BlurConfigDevFile {
  * Project-level configuration for a BlurEngine Bedrock project.
  */
 export interface BlurConfigFile {
+    /** Project-local cache cleanup settings. */
+    cache?: {
+        /**
+         * Expire unused CLI cache entries after this many days. Zero disables expiry.
+         * @multipleOf 1
+         * @minimum 0
+         * @default 30
+         */
+        retentionDays?: number;
+    };
     /**
      * JSON Schema reference used by editors such as VS Code and Cursor for completion, hover text, and validation.
      */
@@ -587,6 +597,7 @@ export interface PackFeatureSelection {
 }
 
 export interface BlurProject {
+    cache: { retentionDays: number };
     schemaVersion: 1;
     projectVersion: number;
     configPath: string;

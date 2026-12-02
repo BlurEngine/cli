@@ -354,7 +354,7 @@ export async function clearRuntimeWorldSeedState(
     });
 }
 
-function isProbablyLiveProcess(processId: number): boolean {
+export function isProbablyLiveProcess(processId: number): boolean {
     try {
         process.kill(processId, 0);
         return true;

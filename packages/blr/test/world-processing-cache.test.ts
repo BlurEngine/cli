@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, readdir, writeFile } from "node:fs/promises";
+import { mkdir, readdir, stat, utimes, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import type {
@@ -50,7 +50,21 @@ test("runWorldProcessorGraph caches by complete logical identity and check mode 
         "{corrupt",
     );
     const recovered = await runWorldProcessorGraph({ ...base, mode: "bake" });
+    const entry = path.join(
+        cacheRoot,
+        "world-processing",
+        "counter",
+        cacheFile,
+    );
+    const old = new Date("2020-01-01T00:00:00Z");
+    await utimes(entry, old, old);
+    assert.equal(
+        (await runWorldProcessorGraph({ ...base, mode: "check" }))[0]?.cacheHit,
+        true,
+    );
+    assert.equal((await stat(entry)).mtimeMs, old.getTime());
     const second = await runWorldProcessorGraph({ ...base, mode: "bake" });
+    assert.ok((await stat(entry)).mtimeMs > old.getTime());
     assert.equal(first[0]?.cacheHit, false);
     assert.equal(recovered[0]?.cacheHit, false);
     assert.equal(second[0]?.cacheHit, true);

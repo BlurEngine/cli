@@ -5,6 +5,7 @@ import { createInterface, type Interface } from "node:readline";
 import AdmZip from "adm-zip";
 import type { IDisposable, IPty } from "node-pty";
 import { resolveDirectBedrockDownloadUrl } from "./bedrock-downloads.js";
+import { DEFAULT_BDS_CACHE_DIRECTORY } from "./constants.js";
 import {
     resolvePackFeatureSelection,
     type PackFeatureSelectionOverride,
@@ -17,6 +18,7 @@ import {
     ensureParentDirectory,
     exists,
     isDirectory,
+    markCacheEntryUsed,
     readJson,
     readText,
     removeDirectory,
@@ -562,6 +564,7 @@ async function readArchiveResponse(
 }
 
 async function downloadIfMissing(
+    projectRoot: string,
     state: ResolvedBdsState,
     debug?: DebugLogger,
     reporter?: BdsProvisionReporter,
@@ -570,6 +573,14 @@ async function downloadIfMissing(
         try {
             const zip = new AdmZip(state.zipPath);
             zip.getEntries();
+            if (
+                path.relative(
+                    path.resolve(projectRoot, DEFAULT_BDS_CACHE_DIRECTORY),
+                    state.cacheDirectory,
+                ) === ""
+            ) {
+                await markCacheEntryUsed(projectRoot, state.zipPath);
+            }
             debug?.log("bds", "using cached BDS archive", {
                 zipPath: state.zipPath,
                 version: state.version,
@@ -903,7 +914,7 @@ async function extractIfMissing(
         return;
     }
 
-    await downloadIfMissing(state, debug, reporter);
+    await downloadIfMissing(projectRoot, state, debug, reporter);
     const serverRootDirectory = path.dirname(state.serverDirectory);
     const createdServerRootDirectory = !(await exists(serverRootDirectory));
     if (createdServerRootDirectory) {
@@ -1450,7 +1461,12 @@ export async function prefetchBdsArchive(
         return state;
     }
 
-    await downloadIfMissing(state, options.debug, options.reporter);
+    await downloadIfMissing(
+        projectRoot,
+        state,
+        options.debug,
+        options.reporter,
+    );
     return state;
 }
 

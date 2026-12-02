@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { markCacheEntryUsed } from "../fs.js";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type {
@@ -94,6 +95,8 @@ export async function runWorldProcessorGraph(
         let result: WorldProcessorResult;
         let cacheHit = false;
         if (cached) {
+            if (options.mode === "bake")
+                await markCacheEntryUsed(options.projectRoot, cachePath);
             result = cached;
             cacheHit = true;
         } else {

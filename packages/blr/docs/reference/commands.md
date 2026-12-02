@@ -8,6 +8,8 @@
 - Generated projects also expose a `world` package script for world backend operations
 - Generated projects expose `assets:check` for a read-only world-processor freshness check
 
+Project work commands, including `dev`, `build`, `package` and `clean`, apply the project’s `cache.retentionDays` policy at most once per day. Help, informational commands, `world build --check` and dry runs leave project cache files and their timestamps intact.
+
 Windows PowerShell note:
 
 - prefer `npm.cmd`, `npx.cmd`, `pnpm.cmd`, and similar package-manager shims when passing extra CLI flags, so the flags are forwarded to `blr` correctly
@@ -973,7 +975,7 @@ Removes `dist/`.
 
 Notes:
 
-- `clean` does not remove `.blr/`
+- `clean` removes `dist/`. Its startup cache sweep expires eligible entries under `.blr/` when due.
 - `.blr/` is runtime workspace/cache and is ignored by the generated `.gitignore`
 
 ## `blr upgrade`

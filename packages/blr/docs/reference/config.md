@@ -26,6 +26,20 @@ CLI runtime/provisioning state belongs under `.blr/`.
 
 Interactive prompt silence and internal world sync state both live under `.blr/state/`.
 
+## Cache retention
+
+Set `cache.retentionDays` in `blr.config.json` to the number of whole days an unused cache entry should be kept. Existing projects default to 30 days. Set it to `0` to disable automatic expiry.
+
+```json
+{
+  "cache": { "retentionDays": 30 }
+}
+```
+
+Project work commands, including `npm run dev`, check at startup. A successful sweep is recorded under `.blr/state/` and covers the next 24 hours for that project. Overlapping commands defer cleanup while another local BLR session is using the project. An idle project is checked the next time a work command runs.
+
+Expiry covers BLR's default Bedrock server ZIP cache, downloaded world ZIPs, cached processor results and superseded processed-world sets. BLR records cache hits by updating the entry's modification time on work commands. Existing entries use their recorded modification time. A set must match its published manifest and file hashes before removal. Current pointers, saved world versions and publication receipts protect their referenced entries. Runtime servers and worlds, backups, custom cache paths and user-created work directories are outside the cleanup scope.
+
 ## Default Minimal File
 
 Generated projects start with:
@@ -595,6 +609,7 @@ Config-backed overrides:
   - do not split camelCase into separate words
 - examples:
   - `namespace` -> `BLR_NAMESPACE`
+  - `cache.retentionDays` -> `BLR_CACHE_RETENTIONDAYS`
   - `minecraft.channel` -> `BLR_MINECRAFT_CHANNEL`
   - `minecraft.targetVersion` -> `BLR_MINECRAFT_TARGETVERSION`
   - `bebe.zoneEditor.dev` -> `BLR_BEBE_ZONEEDITOR_DEV`

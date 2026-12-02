@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { Command, InvalidOptionArgumentError } from "commander";
+import { startProjectCacheSession } from "./cache-session.js";
 import { runAudioConvertCommand } from "./commands/audio.js";
 import { runBuildCommand } from "./commands/build.js";
 import { runCleanCommand } from "./commands/clean.js";
@@ -110,6 +111,31 @@ async function main(): Promise<void> {
 
     program.name("blr").description("BlurEngine project CLI");
     program.showHelpAfterError();
+
+    program.hook("preAction", async (_program, action) => {
+        const name = action.name();
+        const options = action.opts();
+        if (
+            action.parent?.name() === "system" ||
+            ["create", "check", "list", "status", "versions", "diff"].includes(
+                name,
+            ) ||
+            (name === "dump" && !options.output) ||
+            (name === "upgrade" && options.dryRun)
+        )
+            return;
+        try {
+            await startProjectCacheSession(
+                process.cwd(),
+                !options.check && !options.dryRun,
+            );
+        } catch (error) {
+            console.warn(
+                "[cache] Could not start cache maintenance:",
+                error instanceof Error ? error.message : String(error),
+            );
+        }
+    });
 
     program
         .command("create")

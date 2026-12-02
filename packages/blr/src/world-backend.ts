@@ -300,7 +300,7 @@ function toCacheSegment(value: string, fallback: string): string {
     return normalized.length > 0 ? normalized : fallback;
 }
 
-function encodeCacheVersionId(versionId: string): string {
+export function encodeCacheVersionId(versionId: string): string {
     const trimmed = versionId.trim();
     if (trimmed.length === 0) {
         return "unknown-version";

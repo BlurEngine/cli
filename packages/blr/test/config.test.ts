@@ -49,6 +49,30 @@ async function createMinimalProject(
     await writeJsonFile(path.join(projectRoot, "blr.config.json"), config);
 }
 
+test("cache retention defaults for existing projects and accepts only non-negative whole days", async (t) => {
+    const root = await createTempDirectory(t);
+    const base = { projectVersion: 1, namespace: "cache_test" };
+    await createMinimalProject(root, base);
+    assert.equal((await loadBlurConfig(root)).config.cache.retentionDays, 30);
+    for (const retentionDays of [0, 3, 365]) {
+        await writeJsonFile(path.join(root, "blr.config.json"), {
+            ...base,
+            cache: { retentionDays },
+        });
+        assert.equal(
+            (await loadBlurConfig(root)).config.cache.retentionDays,
+            retentionDays,
+        );
+    }
+    for (const retentionDays of [-1, 1.5, "7", null]) {
+        await writeJsonFile(path.join(root, "blr.config.json"), {
+            ...base,
+            cache: { retentionDays },
+        });
+        await assert.rejects(loadBlurConfig(root), /cache.retentionDays/);
+    }
+});
+
 test("loadBlurConfig rejects runtime.entry paths that escape the project root", async (t) => {
     const projectRoot = await createTempDirectory(t, "blr-config-");
     await createMinimalProject(projectRoot, {

@@ -3,6 +3,7 @@ import { applyBlurConfigEnvironmentOverrides } from "./config-env.js";
 import {
     BLR_CONFIG_FILE,
     CURRENT_PROJECT_VERSION,
+    DEFAULT_CACHE_RETENTION_DAYS,
     DEFAULT_BDS_WORLD_NAME,
     DEFAULT_LINK_SERVER_HOST,
     DEFAULT_LINK_SERVER_PORT,
@@ -307,6 +308,25 @@ function coerceBlurConfigFile(
     }
 
     const raw = value as Record<string, unknown>;
+    const cache = raw.cache;
+    if (
+        cache !== undefined &&
+        (!cache || typeof cache !== "object" || Array.isArray(cache))
+    ) {
+        throw new Error(`${configFileName} cache must be an object.`);
+    }
+    const retentionDays = (cache as { retentionDays?: unknown } | undefined)
+        ?.retentionDays;
+    if (
+        retentionDays !== undefined &&
+        (typeof retentionDays !== "number" ||
+            !Number.isSafeInteger(retentionDays) ||
+            retentionDays < 0)
+    ) {
+        throw new Error(
+            `${configFileName} cache.retentionDays must be a non-negative integer.`,
+        );
+    }
     const minecraft = (raw.minecraft ?? {}) as Record<string, unknown>;
     const runtime = (raw.runtime ?? {}) as Record<string, unknown>;
     const bebe = (raw.bebe ?? {}) as Record<string, unknown>;
@@ -376,6 +396,7 @@ function coerceBlurConfigFile(
         projectVersion:
             typeof projectVersion === "number" ? projectVersion : undefined,
         namespace,
+        cache: { retentionDays },
         worldProcessors: raw.worldProcessors as
             | BlurConfigFile["worldProcessors"]
             | undefined,
@@ -780,6 +801,10 @@ export async function loadBlurConfig(
                 : 0,
         configPath,
         packageJsonPath,
+        cache: {
+            retentionDays:
+                configFile.cache?.retentionDays ?? DEFAULT_CACHE_RETENTION_DAYS,
+        },
         namespace: configFile.namespace ?? "",
         worldProcessors: normalizeWorldProcessorConfigs(
             configFile.worldProcessors,
